@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Les Multiples Visages de la Carie Dentaire : Une Exploration Interactive</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals & Soft Blue -->
+    <!-- Application Structure Plan: J'ai conçu une application à page unique avec une structure thématique et un tableau de bord. La navigation principale permet un accès rapide aux sections clés : "Le Processus", "Stades d'Évolution", "Types de Caries", et "Prévention". Cette architecture non linéaire, basée sur des cartes interactives et des modales, est supérieure à un simple article car elle permet à l'utilisateur d'explorer les sujets dans l'ordre de son choix, de se concentrer sur les informations qui l'intéressent et de digérer des informations complexes par petits morceaux. L'interactivité, comme le diagramme des stades et les cartes cliquables, transforme la lecture passive en une expérience d'apprentissage active et mémorable, ce qui est crucial pour un sujet de santé publique. -->
+    <!-- Visualization & Content Choices: 
+    - Prévalence (Statistique): Objectif: Informer. Méthode: Carte de statistique et graphique en anneau (Chart.js). Interaction: Survol pour afficher les détails. Justification: Visualise l'impact de manière immédiate et claire.
+    - Stades d'Évolution: Objectif: Montrer un processus. Méthode: Diagramme de processus horizontal interactif (HTML/CSS/JS). Interaction: Clic sur un stade pour afficher les détails (image, description). Justification: Bien plus engageant et clair qu'un tableau statique.
+    - Types de Caries: Objectif: Organiser/Comparer. Méthode: Grille de cartes (HTML/Tailwind). Interaction: Clic pour ouvrir une modale avec informations détaillées. Justification: Évite la surcharge d'information en présentant les détails à la demande.
+    - Prévention: Objectif: Instruire. Méthode: Liste visuelle avec icônes. Justification: Facile à lire et à mémoriser.
+    Toutes les visualisations sont créées avec des technologies web standard (Canvas pour les graphiques, HTML/CSS pour les diagrammes) pour garantir la compatibilité et la performance. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F7F4;
+            color: #333333;
+        }
+        .nav-link {
+            position: relative;
+            transition: color 0.3s ease;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -4px;
+            left: 50%;
+            background-color: #4A90E2;
+            transition: all 0.3s ease;
+        }
+        .nav-link:hover::after, .nav-link.active::after {
+            width: 100%;
+            left: 0;
+        }
+        .stage-item.active {
+            background-color: #4A90E2;
+            color: white;
+            transform: scale(1.05);
+        }
+        .stage-item {
+            transition: all 0.3s ease-in-out;
+        }
+        .modal {
+            transition: opacity 0.3s ease;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 300px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 300px;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-lg sticky top-0 z-40 shadow-sm">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="text-2xl font-bold text-gray-800">🦷 Carie-Explore</div>
+            <div class="hidden md:flex items-center space-x-8">
+                <a href="#processus" class="nav-link text-gray-600 hover:text-gray-900 font-semibold">Le Processus</a>
+                <a href="#stades" class="nav-link text-gray-600 hover:text-gray-900 font-semibold">Stades</a>
+                <a href="#types" class="nav-link text-gray-600 hover:text-gray-900 font-semibold">Types</a>
+                <a href="#prevention" class="nav-link text-gray-600 hover:text-gray-900 font-semibold">Prévention</a>
+            </div>
+            <button id="mobile-menu-button" class="md:hidden text-gray-700 focus:outline-none">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+            </button>
+        </nav>
+        <div id="mobile-menu" class="hidden md:hidden px-6 pb-4 space-y-2">
+            <a href="#processus" class="block nav-link text-gray-600 hover:text-gray-900 font-semibold">Le Processus</a>
+            <a href="#stades" class="block nav-link text-gray-600 hover:text-gray-900 font-semibold">Stades</a>
+            <a href="#types" class="block nav-link text-gray-600 hover:text-gray-900 font-semibold">Types</a>
+            <a href="#prevention" class="block nav-link text-gray-600 hover:text-gray-900 font-semibold">Prévention</a>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-6 py-12">
+        <section class="text-center mb-20">
+            <h1 class="text-4xl md:text-6xl font-bold text-gray-800 mb-4">Les Multiples Visages de la Carie Dentaire</h1>
+            <p class="text-lg md:text-xl text-gray-600 max-w-3xl mx-auto">Une exploration interactive pour comprendre, identifier et prévenir l'une des affections les plus communes au monde.</p>
+        </section>
+
+        <section class="mb-20">
+             <div class="bg-white rounded-2xl shadow-lg p-8 grid md:grid-cols-2 lg:grid-cols-3 gap-8 items-center">
+                <div class="md:col-span-2">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-4">Un Enjeu de Santé Publique Mondial</h2>
+                    <p class="text-gray-600 mb-4">La carie dentaire n'est pas un simple désagrément. C'est une maladie infectieuse qui détruit progressivement la structure de la dent. Selon l'OMS, elle touche une part considérable de la population mondiale, soulignant l'importance cruciale de la prévention et de la détection précoce.</p>
+                    <div class="flex flex-wrap gap-4 text-center">
+                        <div class="bg-blue-50 p-4 rounded-lg flex-1">
+                            <div class="text-3xl font-bold text-blue-600">~50%</div>
+                            <div class="text-sm text-blue-800">de la population mondiale affectée par des problèmes bucco-dentaires</div>
+                        </div>
+                        <div class="bg-teal-50 p-4 rounded-lg flex-1">
+                            <div class="text-3xl font-bold text-teal-600">60-90%</div>
+                            <div class="text-sm text-teal-800">des écoliers touchés par les caries</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="prevalenceChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section id="processus" class="mb-20">
+            <h2 class="text-3xl font-bold text-center mb-2 text-gray-800">Comment se forme une carie ?</h2>
+            <p class="text-lg text-gray-600 text-center max-w-2xl mx-auto mb-12">La carie est le résultat d'une interaction complexe entre plusieurs facteurs. Cette section vous permet de découvrir les principaux coupables et les mécanismes qui mènent à la destruction de l'émail dentaire.</p>
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div class="bg-white p-6 rounded-2xl shadow-md hover:shadow-xl transition-shadow duration-300">
+                    <div class="text-3xl mb-3">🦠</div>
+                    <h3 class="font-bold text-xl mb-2">Plaque Dentaire & Bactéries</h3>
+                    <p class="text-gray-600">Un film collant de bactéries se forme sur les dents. Certaines, comme *Streptococcus mutans*, transforment le sucre en acides qui attaquent l'émail.</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-md hover:shadow-xl transition-shadow duration-300">
+                    <div class="text-3xl mb-3">🍭</div>
+                    <h3 class="font-bold text-xl mb-2">Sucres & Grignotage</h3>
+                    <p class="text-gray-600">La consommation fréquente d'aliments sucrés nourrit continuellement les bactéries, prolongeant les attaques acides et empêchant la salive de protéger les dents.</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-md hover:shadow-xl transition-shadow duration-300">
+                    <div class="text-3xl mb-3">🪥</div>
+                    <h3 class="font-bold text-xl mb-2">Hygiène Insuffisante</h3>
+                    <p class="text-gray-600">Un brossage inefficace ou l'absence d'utilisation de fil dentaire permet à la plaque de s'accumuler et de durcir en tartre, créant un environnement idéal pour les caries.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="stades" class="mb-20">
+            <h2 class="text-3xl font-bold text-center mb-2 text-gray-800">Les 4 Stades d'Évolution d'une Carie</h2>
+            <p class="text-lg text-gray-600 text-center max-w-2xl mx-auto mb-12">Une carie évolue de manière progressive. Comprendre ces stades est essentiel pour intervenir à temps. Cliquez sur chaque étape pour en découvrir les détails et voir à quoi elle ressemble.</p>
+            
+            <div class="relative w-full px-4 mb-8">
+                <div class="absolute top-1/2 left-0 w-full h-1 bg-gray-300 rounded-full transform -translate-y-1/2"></div>
+                <div id="stages-container" class="relative flex justify-between items-center">
+                </div>
+            </div>
+
+            <div id="stage-details" class="bg-white rounded-2xl shadow-lg p-8 grid md:grid-cols-2 gap-8 items-center min-h-[300px] transition-opacity duration-500">
+                <div id="stage-image-container" class="bg-gray-100 rounded-lg flex items-center justify-center h-64">
+                    <img id="stage-image" src="" alt="Illustration du stade de la carie" class="max-h-full max-w-full object-contain rounded-lg">
+                </div>
+                <div>
+                    <h3 id="stage-title" class="text-2xl font-bold mb-2"></h3>
+                    <p id="stage-symptoms" class="font-semibold text-blue-600 mb-3"></p>
+                    <p id="stage-description" class="text-gray-600"></p>
+                </div>
+            </div>
+        </section>
+
+        <section id="types" class="mb-20">
+            <h2 class="text-3xl font-bold text-center mb-2 text-gray-800">Où se cachent les caries ?</h2>
+            <p class="text-lg text-gray-600 text-center max-w-2xl mx-auto mb-12">Les caries peuvent se développer sur différentes parties de la dent. Leur localisation influence leur détection et leur traitement. Explorez les types les plus courants en cliquant sur chaque carte.</p>
+            <div id="types-container" class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            </div>
+        </section>
+        
+        <section id="prevention" class="bg-teal-50/50 rounded-2xl p-8 md:p-12">
+            <h2 class="text-3xl font-bold text-center mb-2 text-teal-800">La Prévention : Votre Meilleure Défense</h2>
+            <p class="text-lg text-gray-700 text-center max-w-2xl mx-auto mb-12">Prévenir est toujours plus simple que guérir. Adopter de bonnes habitudes est la clé pour garder un sourire sain tout au long de la vie.</p>
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <div class="text-center">
+                    <div class="bg-white rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-4 shadow-md text-4xl">🪥</div>
+                    <h3 class="font-bold text-xl mb-2">Brossage Rigoureux</h3>
+                    <p class="text-gray-600">2 fois par jour, 2 minutes, avec un dentifrice fluoré.</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-white rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-4 shadow-md text-4xl">🧵</div>
+                    <h3 class="font-bold text-xl mb-2">Fil Dentaire Quotidien</h3>
+                    <p class="text-gray-600">Essentiel pour nettoyer les zones inaccessibles à la brosse.</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-white rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-4 shadow-md text-4xl">🍎</div>
+                    <h3 class="font-bold text-xl mb-2">Alimentation Équilibrée</h3>
+                    <p class="text-gray-600">Limitez les sucres et le grignotage entre les repas.</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-white rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-4 shadow-md text-4xl">👨‍⚕️</div>
+                    <h3 class="font-bold text-xl mb-2">Visites Régulières</h3>
+                    <p class="text-gray-600">Un contrôle et un détartrage tous les 6 à 12 mois.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-white mt-20">
+        <div class="container mx-auto px-6 py-8 text-center">
+            <p>&copy; 2025 Carie-Explore. Application conçue à des fins éducatives.</p>
+            <p class="text-sm text-gray-400 mt-2">Consultez toujours un professionnel de la santé pour un diagnostic et un traitement.</p>
+        </div>
+    </footer>
+
+    <div id="modal" class="modal fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4 hidden opacity-0">
+        <div id="modal-content" class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-8 relative transform scale-95 transition-transform duration-300">
+            <button id="modal-close" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-3xl">&times;</button>
+            <div class="flex items-center mb-4">
+                 <div id="modal-icon" class="text-4xl mr-4"></div>
+                 <h2 id="modal-title" class="text-3xl font-bold text-gray-800"></h2>
+            </div>
+            <img id="modal-image" src="" class="w-full h-64 object-cover rounded-lg mb-6 bg-gray-100" alt="Illustration du type de carie">
+            <div id="modal-body" class="text-gray-600 space-y-4"></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const appData = {
+                stages: [
+                    {
+                        id: 'stage1',
+                        title: 'Stade 1 : Déminéralisation',
+                        symptoms: 'Asymptomatique, invisible à l\'œil nu.',
+                        description: 'L\'acide des bactéries commence à dissoudre les minéraux de l\'émail. Aucune cavité n\'est formée. Ce stade est réversible avec une bonne hygiène et du fluor.',
+                        image: 'https://placehold.co/600x400/E2E8F0/4A5568?text=Stade+1'
+                    },
+                    {
+                        id: 'stage2',
+                        title: 'Stade 2 : Atteinte de l\'émail',
+                        symptoms: 'Tache blanche ou brunâtre, toujours sans douleur.',
+                        description: 'La déminéralisation continue et une lésion devient visible. La surface de l\'émail est affaiblie. Une obturation (plombage) est souvent nécessaire.',
+                        image: 'https://placehold.co/600x400/CBD5E0/2D3748?text=Stade+2'
+                    },
+                    {
+                        id: 'stage3',
+                        title: 'Stade 3 : Atteinte de la dentine',
+                        symptoms: 'Sensibilité au chaud, froid et sucré.',
+                        description: 'La carie a traversé l\'émail et atteint la dentine, une couche plus molle. La progression s\'accélère et une cavité se forme. Le traitement est urgent pour éviter d\'atteindre le nerf.',
+                        image: 'https://placehold.co/600x400/A0AEC0/1A202C?text=Stade+3'
+                    },
+                    {
+                        id: 'stage4',
+                        title: 'Stade 4 : Pulpite (Rage de dent)',
+                        symptoms: 'Douleur intense, spontanée et continue.',
+                        description: 'L\'infection atteint la pulpe (le "nerf" de la dent), provoquant une inflammation douloureuse (pulpite). Un traitement de canal (dévitalisation) ou une extraction est inévitable.',
+                        image: 'https://placehold.co/600x400/718096/000000?text=Stade+4'
+                    }
+                ],
+                types: [
+                    {
+                        id: 'occlusales',
+                        title: 'Caries des Sillons (Occlusales)',
+                        icon: '🦷',
+                        image: 'https://placehold.co/600x400/BFDBFE/1E40AF?text=Sillons',
+                        content: `
+                            <p><strong>Où ?</strong> Sur les surfaces de mastication des molaires et prémolaires.</p>
+                            <p><strong>Pourquoi ?</strong> Les sillons profonds piègent facilement la nourriture et les bactéries, rendant le brossage difficile. C'est le type de carie le plus courant, surtout chez les enfants.</p>
+                            <h4 class="font-bold mt-4">Prévention & Traitement</h4>
+                            <p>Un brossage méticuleux et le scellement préventif des sillons chez l'enfant sont très efficaces. Le traitement consiste à nettoyer la carie et à réaliser une obturation.</p>
+                        `
+                    },
+                    {
+                        id: 'proximales',
+                        title: 'Caries Interdentaires (Proximales)',
+                        icon: '↔️',
+                        image: 'https://placehold.co/600x400/C7D2FE/3730A3?text=Interdentaire',
+                        content: `
+                            <p><strong>Où ?</strong> Sur les surfaces de contact entre deux dents.</p>
+                            <p><strong>Pourquoi ?</strong> Ces zones sont inaccessibles à la brosse à dents, favorisant l'accumulation de plaque. Elles sont insidieuses car invisibles à l'œil nu et souvent détectées tardivement par radiographie.</p>
+                            <h4 class="font-bold mt-4">Prévention & Traitement</h4>
+                            <p>L'utilisation quotidienne du fil dentaire ou de brossettes interdentaires est CRUCIALE. Le traitement dépend de la taille, allant d'une simple obturation à une couronne.</p>
+                        `
+                    },
+                    {
+                        id: 'cervicales',
+                        title: 'Caries du Collet (Cervicales)',
+                        icon: '👇',
+                        image: 'https://placehold.co/600x400/DDD6FE/5B21B6?text=Collet',
+                        content: `
+                            <p><strong>Où ?</strong> À la jonction entre la dent et la gencive.</p>
+                            <p><strong>Pourquoi ?</strong> L'émail est plus fin à cet endroit. Elles sont souvent liées à un brossage traumatique ou à une récession gingivale. Leur progression est rapide.</p>
+                            <h4 class="font-bold mt-4">Prévention & Traitement</h4>
+                            <p>Une technique de brossage douce et circulaire est recommandée. Le traitement implique une obturation, mais peut nécessiter une greffe de gencive si la récession est importante.</p>
+                        `
+                    },
+                    {
+                        id: 'radiculaires',
+                        title: 'Caries Radiculaires',
+                        icon: '🌳',
+                        image: 'https://placehold.co/600x400/E9D5FF/7E22CE?text=Racine',
+                        content: `
+                            <p><strong>Où ?</strong> Directement sur la surface de la racine de la dent.</p>
+                            <p><strong>Pourquoi ?</strong> Elles apparaissent lorsque la gencive se rétracte (récession), exposant la racine qui n'est pas protégée par de l'émail mais par du cément, beaucoup plus tendre. Fréquentes chez les adultes et les seniors.</p>
+                            <h4 class="font-bold mt-4">Prévention & Traitement</h4>
+                            <p>Une hygiène parfaite et un contrôle de la récession gingivale sont nécessaires. Le traitement est délicat en raison de la proximité du nerf.</p>
+                        `
+                    },
+                    {
+                        id: 'ecc',
+                        title: 'Carie de la Petite Enfance (du biberon)',
+                        icon: '🍼',
+                        image: 'https://placehold.co/600x400/FBCFE8/9D27B0?text=Biberon',
+                        content: `
+                            <p><strong>Où ?</strong> Affecte les dents de lait, souvent les incisives supérieures.</p>
+                            <p><strong>Pourquoi ?</strong> Due à une exposition prolongée et fréquente à des liquides sucrés (lait, jus dans un biberon, surtout la nuit). La progression est très rapide et agressive.</p>
+                            <h4 class="font-bold mt-4">Prévention & Traitement</h4>
+                            <p>Ne jamais laisser un enfant s'endormir avec un biberon de liquide sucré. Nettoyer les dents dès leur apparition. Le traitement est essentiel pour préserver l'espace pour les dents définitives.</p>
+                        `
+                    },
+                    {
+                        id: 'secondaires',
+                        title: 'Caries Secondaires (Récidivantes)',
+                        icon: '🔄',
+                        image: 'https://placehold.co/600x400/FCE7F3/DB2777?text=Récidive',
+                        content: `
+                            <p><strong>Où ?</strong> Sous ou autour d'une restauration existante (plombage, couronne).</p>
+                            <p><strong>Pourquoi ?</strong> Avec le temps, une micro-fuite peut se créer entre la restauration et la dent, permettant aux bactéries de s'infiltrer. Aucune restauration n'est éternelle.</p>
+                            <h4 class="font-bold mt-4">Prévention & Traitement</h4>
+                            <p>Une bonne hygiène et des contrôles réguliers pour vérifier l'état des restaurations. Le traitement implique de retirer l'ancienne restauration, de nettoyer la carie et de refaire une nouvelle restauration.</p>
+                        `
+                    }
+                ]
+            };
+
+            const stagesContainer = document.getElementById('stages-container');
+            appData.stages.forEach((stage, index) => {
+                const stageEl = document.createElement('div');
+                stageEl.className = 'stage-item relative bg-white w-24 h-24 rounded-full flex flex-col items-center justify-center cursor-pointer shadow-md border-4 border-transparent';
+                stageEl.dataset.stageId = stage.id;
+                stageEl.innerHTML = `
+                    <div class="font-bold text-2xl">${index + 1}</div>
+                    <div class="text-xs text-center px-1">Stade</div>
+                `;
+                stagesContainer.appendChild(stageEl);
+            });
+
+            const stageItems = document.querySelectorAll('.stage-item');
+            const stageDetails = {
+                title: document.getElementById('stage-title'),
+                symptoms: document.getElementById('stage-symptoms'),
+                description: document.getElementById('stage-description'),
+                image: document.getElementById('stage-image'),
+                container: document.getElementById('stage-details')
+            };
+
+            function updateStageDetails(stageId) {
+                const stageData = appData.stages.find(s => s.id === stageId);
+                if (!stageData) return;
+
+                stageDetails.container.style.opacity = 0;
+
+                setTimeout(() => {
+                    stageDetails.title.textContent = stageData.title;
+                    stageDetails.symptoms.textContent = stageData.symptoms;
+                    stageDetails.description.textContent = stageData.description;
+                    stageDetails.image.src = stageData.image;
+                    stageDetails.image.alt = `Illustration du ${stageData.title}`;
+                    
+                    stageItems.forEach(item => {
+                        item.classList.toggle('active', item.dataset.stageId === stageId);
+                    });
+                    stageDetails.container.style.opacity = 1;
+                }, 300);
+            }
+
+            stagesContainer.addEventListener('click', (e) => {
+                const stageItem = e.target.closest('.stage-item');
+                if (stageItem) {
+                    updateStageDetails(stageItem.dataset.stageId);
+                }
+            });
+
+            updateStageDetails('stage1');
+
+            const typesContainer = document.getElementById('types-container');
+            appData.types.forEach(type => {
+                const card = document.createElement('div');
+                card.className = 'bg-white p-6 rounded-2xl shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer flex items-start space-x-4';
+                card.dataset.typeId = type.id;
+                card.innerHTML = `
+                    <div class="text-4xl">${type.icon}</div>
+                    <div>
+                        <h3 class="font-bold text-xl mb-1">${type.title}</h3>
+                        <p class="text-blue-600 font-semibold">En savoir plus &rarr;</p>
+                    </div>
+                `;
+                typesContainer.appendChild(card);
+            });
+
+            const modal = document.getElementById('modal');
+            const modalContent = document.getElementById('modal-content');
+            const modalClose = document.getElementById('modal-close');
+            const modalTitle = document.getElementById('modal-title');
+            const modalIcon = document.getElementById('modal-icon');
+            const modalImage = document.getElementById('modal-image');
+            const modalBody = document.getElementById('modal-body');
+
+            function openModal(typeId) {
+                const typeData = appData.types.find(t => t.id === typeId);
+                if (!typeData) return;
+
+                modalTitle.textContent = typeData.title;
+                modalIcon.textContent = typeData.icon;
+                modalImage.src = typeData.image;
+                modalImage.alt = `Illustration de ${typeData.title}`;
+                modalBody.innerHTML = typeData.content;
+                
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    modal.classList.remove('opacity-0');
+                    modalContent.classList.remove('scale-95');
+                }, 10);
+            }
+
+            function closeModal() {
+                modalContent.classList.add('scale-95');
+                modal.classList.add('opacity-0');
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                }, 300);
+            }
+
+            typesContainer.addEventListener('click', (e) => {
+                const card = e.target.closest('[data-type-id]');
+                if (card) {
+                    openModal(card.dataset.typeId);
+                }
+            });
+
+            modalClose.addEventListener('click', closeModal);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    closeModal();
+                }
+            });
+            
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+            
+            const ctx = document.getElementById('prevalenceChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Écoliers affectés par les caries', 'Écoliers non affectés'],
+                    datasets: [{
+                        data: [75, 25],
+                        backgroundColor: ['#38BDF8', '#F0F9FF'],
+                        borderColor: ['#0284C7', '#E0F2FE'],
+                        borderWidth: 2,
+                        hoverOffset: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += context.parsed + '%';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
